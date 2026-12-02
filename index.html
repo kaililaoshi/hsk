@@ -75,7 +75,7 @@ h1,h2,h3{margin:0;text-wrap:balance}
 .colm .mi{text-align:left}
 .jump{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.jump a{background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:8px 14px;font-weight:800;font-size:14px;color:var(--ink);text-decoration:none}.jump a:hover{border-color:var(--red)}
 .block{margin:26px 0 8px;padding:16px;border-radius:22px;border:2px solid var(--line);background:color-mix(in srgb,var(--card-2) 55%,transparent);scroll-margin-top:12px}
-.block.b1{border-color:#c8d8bf}.block.b2{border-color:#e3c9a6}.block.b3{border-color:#d9b7ad}.block.b4{border-color:#bfc8dc}
+.block.b0{border-color:#d8c1d6}.b0 .bn{background:#8a5f86}.block.b1{border-color:#c8d8bf}.block.b2{border-color:#e3c9a6}.block.b3{border-color:#d9b7ad}.block.b4{border-color:#bfc8dc}
 .bhead{display:flex;gap:14px;align-items:center;margin:0 0 12px}.bhead h2{margin:0;font-size:22px}.bhead p{margin:4px 0 0;color:var(--muted);line-height:1.45}
 .bn{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-weight:900;font-size:22px;color:#fff;background:var(--sage)}
 .b2 .bn{background:var(--gold)}.b3 .bn{background:var(--red)}.b4 .bn{background:#5b6f9a}
@@ -210,7 +210,7 @@ details.trd{margin-top:8px;font-size:14px;line-height:1.55}details.trd summary{c
 .result .score{font-size:54px;font-weight:900;color:var(--red);font-variant-numeric:tabular-nums;line-height:1}
 .result h2{font-size:26px;font-weight:900}
 .review{width:100%;margin-top:6px;display:grid;gap:8px;text-align:left}
-.review div{display:grid;grid-template-columns:auto auto 1fr auto;gap:12px;align-items:center;background:var(--card);border-radius:12px;padding:8px 12px;box-shadow:var(--shadow)}
+.review div{display:grid;grid-template-columns:auto auto 1fr auto auto;gap:12px;align-items:center;background:var(--card);border-radius:12px;padding:8px 12px;box-shadow:var(--shadow)}
 .review .hz{font-size:24px}
 .review .p{color:var(--red);font-weight:800}
 .review .r{color:var(--muted);min-width:0}
@@ -260,6 +260,16 @@ details.trd{margin-top:8px;font-size:14px;line-height:1.55}details.trd summary{c
 .tonebig{display:block;font-size:clamp(40px,11vw,60px);font-weight:900;color:var(--red);letter-spacing:.06em}
 .review.g div{grid-template-columns:1fr;gap:2px}
 .review.g .hz{font-size:20px}
+/* hard words */
+.star{border:2px solid var(--gold);background:var(--card);color:var(--ink);border-radius:999px;padding:10px 18px;font-weight:800;font-family:inherit;font-size:15px;box-shadow:var(--shadow);cursor:pointer}
+.star.on{background:var(--gold);color:#fff}
+.review .st{border:0;background:none;font-size:20px;color:var(--gold);cursor:pointer;padding:2px 4px;line-height:1}
+.hardp h2 .hc{display:inline-block;min-width:28px;text-align:center;background:var(--gold);color:#fff;border-radius:999px;padding:0 8px;font-size:15px;margin-left:6px}
+.hlist{display:grid;gap:6px;margin-top:4px;max-height:340px;overflow:auto}
+.hlist div{display:grid;grid-template-columns:auto auto 1fr auto auto;gap:10px;align-items:center;background:var(--card-2);border-radius:10px;padding:6px 10px}
+.hlist .hz{font-size:22px;font-weight:700}.hlist .p{color:var(--sage);font-weight:700;font-size:14px}.hlist .r{font-size:14px}
+.hlist button{border:0;background:none;font-size:18px;cursor:pointer;color:var(--muted)}
+@media (max-width:520px){.hlist div{grid-template-columns:auto 1fr auto auto}.hlist .p{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 
@@ -11807,18 +11817,24 @@ async function say(w){
 }
 function preload(words){[...new Set(words.filter(w=>w.a).map(w=>w.a[0]))].forEach(loadLesson)}
 
-const state = {screen:'home', lessons:store.get('lessons',[101]), listen:store.get('listen',true), gl:store.get('gl',null), game:null};
+const hk=w=>w.h+'|'+w.r;
+let HARD=new Set(store.get('hard',[]));
+const isHard=w=>HARD.has(hk(w));
+function toggleHard(w){const k=hk(w);if(HARD.has(k))HARD.delete(k);else HARD.add(k);store.set('hard',[...HARD]);return HARD.has(k)}
+function hardWords(){const seen=new Set(),out=[];for(const w of WORDS){const k=hk(w);if(HARD.has(k)&&!seen.has(k)){seen.add(k);out.push(w)}}return out}
+const state = {screen:'home', hard:store.get('hardmode',false), showHard:false, lessons:store.get('lessons',[101]), listen:store.get('listen',true), gl:store.get('gl',null), game:null};
 if(!Array.isArray(state.gl)){const c=state.lessons.filter(l=>GRAM[l]);state.gl=c.length?[c[c.length-1]]:[GLS[0]]}
 function pool(){
+  if(state.hard&&HARD.size)return hardWords();
   const seen=new Set(), out=[];
   for(const w of WORDS){if(!state.lessons.includes(w.l))continue;const k=w.h+'|'+w.r;if(seen.has(k))continue;seen.add(k);out.push(w)}
   return out;
 }
-function save(){store.set('lessons',state.lessons);store.set('listen',state.listen);store.set('gl',state.gl)}
+function save(){store.set('hardmode',state.hard);store.set('lessons',state.lessons);store.set('listen',state.listen);store.set('gl',state.gl)}
 function render(){
   clearTimers();try{apStop()}catch(e){}
   if(state.screen==='home') return renderHome();
-  const g = {cards:playCards,quiz:()=>playChoice('quiz'),rev:()=>playChoice('rev'),pinyin:()=>playChoice('pinyin'),listen:()=>playChoice('listen'),memory:playMemory,whack:playWhack,wolf:playWolf,gfill:()=>playGChoice('fill'),gzr:()=>playGChoice('zr'),gfix:playGFix,gorder:playGOrder,gmatch:playGMatch,snake:playSnake,cols:playCols,build:playBuild,list:playList,usage:playUsage}[state.game]||(state.game.startsWith('pr')?()=>{const [a,t]=state.game.slice(2).split(':');playPrac(+a,t)}:state.game.startsWith('mk')?()=>{const [a,id]=state.game.slice(2).split(':');playMock(+a,id)}:null);
+  const g = {place:playPlace,cards:playCards,quiz:()=>playChoice('quiz'),rev:()=>playChoice('rev'),pinyin:()=>playChoice('pinyin'),listen:()=>playChoice('listen'),memory:playMemory,whack:playWhack,wolf:playWolf,gfill:()=>playGChoice('fill'),gzr:()=>playGChoice('zr'),gfix:playGFix,gorder:playGOrder,gmatch:playGMatch,snake:playSnake,cols:playCols,build:playBuild,list:playList,usage:playUsage}[state.game]||(state.game.startsWith('pr')?()=>{const [a,t]=state.game.slice(2).split(':');playPrac(+a,t)}:state.game.startsWith('mk')?()=>{const [a,id]=state.game.slice(2).split(':');playMock(+a,id)}:null);
   g();
 }
 function topBar(label,back){
@@ -11831,7 +11847,7 @@ function lessonLabel(){const L=state.lessons;if(!L.length)return 'наборы �
   return nm+': '+parts.join(', ')}).filter(Boolean).join(' · ')}
 
 function renderHome(){
-  const n=pool().length;
+  const n=pool().length;const plLast=store.get('place:last',null);
   if(!state.open||typeof state.open!=='object')state.open={};
   const opn=k=>state.open[k]?'open':'';
   const cnt=lv=>WORDS.filter(w=>Math.floor(w.l/100)===lv).length;
@@ -11855,14 +11871,25 @@ function renderHome(){
   app.innerHTML = topBar('Готовимся с 凯莉老师','')+`
   <div class="hero"><h1>Готовимся к <span class="hz">HSK 1–9</span></h1>
   <p>Все уровни HSK — от 1 до 7–9: больше 11 000 слов с переводом и голосом диктора, грамматика каждого уровня, задания в формате экзамена и пробники с таймером.</p>
-  <nav class="jump"><a href="#blk1">1 · Слова</a><a href="#blk2">2 · Грамматика</a><a href="#blk3">3 · Задания формата экзамена</a><a href="#blk4">4 · Пробники</a></nav></div>
+  <nav class="jump"><a href="#blk0">0 · Тест на уровень</a><a href="#blk1">1 · Слова</a><a href="#blk2">2 · Грамматика</a><a href="#blk3">3 · Задания формата экзамена</a><a href="#blk4">4 · Пробники</a></nav></div>
+
+  <section class="block b0" id="blk0"><div class="bhead"><span class="bn">0</span><div><h2>Тест на уровень</h2><p>Не знаешь, с чего начать? Пройди тест (~1 час): слова, грамматика, чтение и аудирование HSK 1–6. Он подстраивается под тебя и в конце советует, с какого набора слов и какой темы грамматики начинать.</p></div></div>
+  <div class="games"><button class="game" data-g="place"><div class="gico">测</div><div><b>Определить мой уровень</b><span>60 заданий в формате HSK · сложность меняется по ходу · ответы — в конце</span>${plLast?`<em>Прошлый результат: ${esc(plLast.txt)}</em>`:''}</div></button></div>
+  ${plLast?`<div class="row-btns" style="justify-content:flex-start;margin-top:10px"><button class="qbtn" id="plap">✓ Отметить рекомендованные слова и тему</button></div>`:''}</section>
 
   <section class="block b1" id="blk1"><div class="bhead"><span class="bn">1</span><div><h2>Лексика и игры</h2><p>Открой уровень, отметь наборы слов (по 50, от частых к редким) и выбери игру.</p></div></div>
   <section class="card panel">
     <div class="panel-head"><h2>Наборы слов</h2><div class="quick"><button class="qbtn go" data-g="list">📖 Списки слов и PDF</button><button class="qbtn" data-q="none">Сбросить</button></div></div>
     <button class="listbanner go" data-g="list"><span class="hz">📖</span><span><b>Списки слов всех HSK</b><br>Листай наборы по 50 слов, слушай, скрывай перевод для самопроверки, скачивай PDF</span></button>
     ${LEVELS.map(lvBox).join('')}
-    <div class="opts-row"><div class="count"><b>${n}</b> слов · ${esc(lessonLabel())}</div></div>
+    <div class="opts-row"><div class="count">${state.hard&&HARD.size?`<b>${n}</b> сложных слов ★ — наборы сейчас не учитываются`:`<b>${n}</b> слов · ${esc(lessonLabel())}`}</div></div>
+  </section>
+  <section class="card panel hardp" style="margin:12px 0">
+    <div class="panel-head"><h2>★ Мои сложные слова<span class="hc">${HARD.size}</span></h2><div class="quick">
+      ${HARD.size?`<button class="qbtn" id="hlist">${state.showHard?'Скрыть список':'Показать список'}</button><button class="qbtn" id="hclear">Очистить</button>`:''}</div></div>
+    ${HARD.size?`<button class="toggle" id="hm" aria-pressed="${!!state.hard}"><span class="sw"></span>Играть только сложными словами</button>`
+      :'<p class="note" style="margin:0">Пока пусто. В «Карточках» и в итогах любой игры нажимай ☆ — слово попадёт сюда, и потом можно будет играть только этими словами.</p>'}
+    ${HARD.size&&state.showHard?`<div class="hlist">${hardWords().map((w,i)=>`<div><span class="hz">${esc(w.h)}</span><span class="p">${esc(w.p)}</span><span class="r">${esc(w.r)}</span>${hasVoice(w)?`<button data-hs="${i}" aria-label="Послушать">🔊</button>`:'<span></span>'}<button data-hx="${i}" aria-label="Убрать из сложных" title="Убрать из сложных">✕</button></div>`).join('')}</div>`:''}
   </section>
   <div class="games">${GAMES.map(g=>{
     const best=store.get('best:'+g.id,null);
@@ -11886,6 +11913,13 @@ function renderHome(){
 
   <section class="block b4" id="blk4"><div class="bhead"><span class="bn">4</span><div><h2>Пробники</h2><p>Мини-пробники — короткая проверка всех частей. Полные пробники — как настоящий экзамен: аудирование, чтение, письмо и таймер.</p></div></div>
   <section class="card panel">${LEVELS.map(mBox).join('')}</section></section>`;
+  if($('#plap'))$('#plap').onclick=()=>plApply(plLast.set,plLast.topic);
+  if($('#hm'))$('#hm').onclick=()=>{state.hard=!state.hard;save();renderHome()};
+  if($('#hlist'))$('#hlist').onclick=()=>{state.showHard=!state.showHard;renderHome()};
+  if($('#hclear'))$('#hclear').onclick=e=>{const b=e.currentTarget;if(b.dataset.sure){HARD=new Set();store.set('hard',[]);state.hard=false;save();renderHome()}else{b.dataset.sure=1;b.textContent='Точно очистить?'}};
+  const HW=hardWords();
+  app.querySelectorAll('[data-hs]').forEach(b=>b.onclick=()=>{ctx();say(HW[+b.dataset.hs])});
+  app.querySelectorAll('[data-hx]').forEach(b=>b.onclick=()=>{toggleHard(HW[+b.dataset.hx]);if(!HARD.size)state.hard=false;save();renderHome()});
   app.querySelectorAll('details.lvlbox').forEach(d=>d.addEventListener('toggle',()=>{state.open[d.dataset.k]=d.open;store.set('open',state.open)}));
   app.querySelectorAll('[data-lvall]').forEach(b=>b.onclick=e=>{e.preventDefault();const lv=+b.dataset.lvall,ss=setsOf(lv),all=ss.every(l=>state.lessons.includes(l));
     state.lessons=all?state.lessons.filter(l=>!ss.includes(l)):[...new Set([...state.lessons,...ss])].sort((a,b)=>a-b);state.open['v'+lv]=true;save();renderHome()});
@@ -11898,7 +11932,7 @@ function renderHome(){
   app.querySelectorAll('.game,.tbtn.go,.go[data-g]').forEach(b=>b.onclick=()=>{ctx();state.game=b.dataset.g;state.screen='play';render();window.scrollTo(0,0)});
   app.querySelectorAll('.jump a').forEach(a=>a.onclick=e=>{e.preventDefault();const t=document.querySelector(a.getAttribute('href'));if(t)t.scrollIntoView({behavior:'smooth'})});
 }
-function gameTitle(){const g0=state.game||'';if(g0==='list')return 'Списки слов';if(g0==='usage')return 'Слово в деле';
+function gameTitle(){const g0=state.game||'';if(g0==='place')return 'Тест на уровень';if(g0==='list')return 'Списки слов';if(g0==='usage')return 'Слово в деле';
   if(g0.startsWith('pr')){const [a,t]=g0.slice(2).split(':');return lvName(+a)+' · '+PT[t]}
   if(g0.startsWith('mk')){const [a,id]=g0.slice(2).split(':');const m=MOCK[+a].mocks.find(x=>x.id===id);return lvName(+a)+' · '+mockName(m)}
   const g=GGAMES.find(g=>g.id===state.game);if(g){const L=gsel();return g.t+' · '+(L.length===1?gname(L[0]):'тем: '+L.length)}return GAMES.find(g=>g.id===state.game).t}
@@ -11921,13 +11955,14 @@ function playCards(){
       <div class="face front ${isLong(w.h)?'long':''}"><span class="hz">${esc(w.h)}</span><span class="tag">${fmtL(w.l)} · нажми</span></div>
       <div class="face back"><span class="hz">${esc(w.h)}</span><div class="p">${esc(w.p)}</div><div class="r">${esc(w.r)}</div></div>
     </div></button>
-    <div class="row-btns">${hasVoice(w)?spBtn():''}</div>
+    <div class="row-btns">${hasVoice(w)?spBtn():''}<button class="star ${isHard(w)?'on':''}" id="hd">${isHard(w)?'★ В сложных':'☆ Сложное'}</button></div>
     <div class="row-btns"><button class="btn red" id="no">Ещё учу</button><button class="btn sage" id="yes">Знаю ✓</button></div>`;
     bindBack();
     $('#card').onclick=()=>{const c=$('#card');c.classList.toggle('flip');if(c.classList.contains('flip'))say(w)};
     if($('#sp'))$('#sp').onclick=()=>say(w);
     $('#no').onclick=()=>{again.push(w);i++;draw()};
     $('#yes').onclick=()=>{known++;i++;draw()};
+    $('#hd').onclick=()=>{const on=toggleHard(w),b=$('#hd');b.classList.toggle('on',on);b.textContent=on?'★ В сложных':'☆ Сложное'};
   };
   draw();
 }
@@ -12443,6 +12478,182 @@ function playMock(lv,id){
   }
 }
 
+/* ---------- placement test (block 0): adaptive, HSK 1–6 ---------- */
+const PL_N=60;
+PT.zr='Что значит фраза'; PT.rev='Найди иероглиф';
+const PL_KIND={voc:'Слова',gram:'Грамматика',read:'Чтение и письмо',lis:'Аудирование'};
+function plShuf(o,a){const ix=shuffle(o.map((_,i)=>i));return {o:ix.map(i=>o[i]),a:ix.indexOf(a)}}
+function plBank(){
+  if(plBank.c)return plBank.c;
+  const B={gram:[],read:[],lis:[],evoc:[]};
+  for(const l of GLS){const lv=Math.floor(l/100);if(lv>6)continue;const ts=GLS.filter(x=>Math.floor(x/100)===lv),k=ts.indexOf(l),d=lv+(k+0.5)/ts.length,G=GRAM[l];
+    const base={_d:d,_lv:lv,_g:l,_k:'gram'};
+    (G.fill||[]).forEach((x,i)=>{const s=plShuf(x[1],x[2]);B.gram.push({t:'cloze',s:'R',q:x[0],o:s.o,a:s.a,ex:x[3]||'',...base,_id:'gf'+l+i})});
+    (G.zr||[]).forEach((x,i)=>{const s=plShuf(x[1],x[2]);B.gram.push({t:'zr',s:'R',q:x[0],o:s.o,a:s.a,ex:'',...base,_id:'gz'+l+i})});
+    (G.order||[]).forEach((x,i)=>{const tk=x[1].split(' ');if(tk.length<3)return;B.gram.push({t:'order',s:'W',q:'Собери перевод: «'+x[0]+'»',tiles:tk,a:tk.join(''),alts:(x[2]||[]).map(v=>v.split(' ').join('')),sc:tk.join(''),tr:x[0],ex:'',...base,_id:'go'+l+i})});
+  }
+  const seen=new Set();
+  for(let lv=1;lv<=6;lv++){const M=MOCK[lv];if(!M)continue;
+    const all=[...Object.values(M.prac).flat(),...M.mocks.flatMap(m=>m.secs.flatMap(s=>s.items))];
+    all.forEach((it,i)=>{if(['free','char','lp'].includes(it.t)||it.qt||it.grp)return;
+      const key=lv+'|'+it.t+'|'+(it.q||'')+(it.w||'')+(it.text||'')+(it.clip||'')+(it.au?it.au.join(','):'')+(it.o||[]).join('/');if(seen.has(key))return;seen.add(key);
+      const x={...it,_d:lv+0.5,_lv:lv,_id:'m'+lv+'_'+i,_picked:null,_bank:null};
+      if(it.s==='L'){x._k='lis';B.lis.push(x)}else if(it.t==='mean'){x._k='voc';B.evoc.push(x)}else{x._k='read';B.read.push(x)}});
+  }
+  return plBank.c=B;
+}
+function plWordItem(target,used,usedSet){
+  const lv=Math.max(1,Math.min(6,Math.floor(target))),sets=setsOf(lv);
+  let best=null,bs=1e9;
+  sets.forEach((l,i)=>{const d=lv+(i+0.5)/sets.length;const sc=Math.abs(d-target)+0.25*(usedSet[l]||0)+Math.random()*0.08;if(sc<bs){bs=sc;best=[l,d]}});
+  const [l,d]=best;
+  const ok=w=>w.r&&w.r.length<70&&!/^[A-Za-z]/.test(w.r)&&!used.has('w'+w.h);
+  const cand=WORDS.filter(w=>w.l===l&&ok(w));if(!cand.length)return null;
+  const w=cand[Math.random()*cand.length|0];
+  const lvW=WORDS.filter(x=>Math.floor(x.l/100)===lv&&x.h!==w.h&&x.r!==w.r&&x.r&&x.r.length<70);
+  const rev=Math.random()<0.35;
+  let ds=[];const pick=pool=>{for(const x of shuffle(pool)){if(ds.length>=3)break;if(ds.some(y=>y.h===x.h||y.r===x.r))continue;ds.push(x)}};
+  if(rev)pick(lvW.filter(x=>[...x.h].length===[...w.h].length));pick(lvW);
+  const opts=shuffle([w,...ds]);const a=opts.indexOf(w);
+  const ex=w.h+' — '+w.p+' — '+w.r;
+  return rev?{t:'rev',s:'R',q:w.r,o:opts.map(x=>x.h),a,ex,_d:d,_lv:lv,_set:l,_k:'voc',_id:'w'+w.h,_w:w}
+            :{t:'mean',s:'R',q:'Что значит слово «'+w.h+'»?',w:w.h,o:opts.map(x=>x.r),a,ex,_d:d,_lv:lv,_set:l,_k:'voc',_id:'w'+w.h,_w:w};
+}
+function plGuess(it){if(it.t==='order')return 0.02;if(it.t==='tf')return 0.5;if(it.t==='abc')return 1/6;return it.o?1/it.o.length:0.1}
+function plEst(hist,prior){
+  const G=[];for(let th=0.4;th<=7.3;th+=0.02){let ll=-((th-prior)**2)/(2*1.7*1.7);
+    for(const h of hist){const z=1/(1+Math.exp(-1.9*(th-h.d)));const p=h.c+(1-h.c)*z;ll+=Math.log(h.ok?p:Math.max(1e-6,1-p))}G.push([th,ll])}
+  const m=Math.max(...G.map(g=>g[1]));let s=0,s1=0,s2=0;for(const[th,ll]of G){const w=Math.exp(ll-m);s+=w;s1+=w*th;s2+=w*th*th}
+  const mu=s1/s;return {th:mu,sd:Math.sqrt(Math.max(0,s2/s-mu*mu))};
+}
+function plNext(P){
+  const B=plBank(),k=P.items.length;
+  const sched=P.lis?['voc','gram','voc','read','lis','voc','gram','read','voc','lis']:['voc','gram','voc','read','gram','voc','gram','read','voc','voc'];
+  let kind=sched[k%sched.length];
+  const target=Math.max(1.02,Math.min(6.98,P.th+(Math.random()-0.5)*0.5));
+  const used=new Set(P.items.map(x=>x._id));
+  const usedSet={},usedG={};P.items.forEach(x=>{if(x._set)usedSet[x._set]=(usedSet[x._set]||0)+1;if(x._g)usedG[x._g]=(usedG[x._g]||0)+1});
+  if(kind==='voc'&&Math.random()<0.25)kind='evoc';
+  if(kind==='voc'){const it=plWordItem(target,used,usedSet);if(it)return it;kind='evoc'}
+  const pool=(B[kind]||[]).filter(x=>!used.has(x._id));
+  if(!pool.length)return plWordItem(target,used,usedSet);
+  let best=null,bs=1e9;for(const x of pool){const sc=Math.abs(x._d-target)+(x._g?0.35*(usedG[x._g]||0):0)+Math.random()*0.3;if(sc<bs){bs=sc;best=x}}
+  return {...best,_picked:null,_bank:null};
+}
+function plRec(th){
+  const r=Math.max(th-0.15,Math.floor(th));let L=Math.floor(r);let f=r-L;if(L<1){L=1;f=0}if(L>7){L=7;f=0.99}
+  const sets=setsOf(L),ts=GLS.filter(x=>Math.floor(x/100)===L);
+  const set=sets[Math.min(sets.length-1,Math.floor(f*sets.length))],topic=ts[Math.min(ts.length-1,Math.floor(f*ts.length))];
+  const lvl=Math.max(1,Math.min(7,Math.floor(th))),ff=th-lvl;
+  const part=th<1.25?'почти с нуля':lvl>=7?'выше HSK 6':ff<0.34?'начало уровня':ff<0.67?'середина уровня':'конец уровня';
+  return {L,set,topic,nSets:sets.length,lvl:th<1.25?1:lvl,part,th};
+}
+const plFmt=ms=>{const s=Math.max(0,Math.round(ms/1000)),m=Math.floor(s/60);return m+':'+String(s%60).padStart(2,'0')};
+function plItemHTML(it){
+  if(it.t==='rev')return `<div class="prompt"><div class="exsec">阅读 · Слова · ${esc(PT.rev)}</div><div class="hint">Какой иероглиф значит…</div><div class="ruprompt">${esc(it.q)}</div></div>
+    <div class="opts">${it.o.map((o,i)=>`<button class="opt hzopt ${[...o].length>2?'long':''}" data-i="${i}"><span class="hz">${esc(o)}</span></button>`).join('')}</div>`;
+  if(it.t==='zr')return `<div class="prompt"><div class="exsec">阅读 · Грамматика · ${esc(PT.zr)}</div><div class="hint">Выбери верный перевод</div><div class="sent hz">${esc(it.q)}</div></div>
+    <div class="opts text one">${it.o.map((o,i)=>`<button class="opt" data-i="${i}"><span>${esc(o)}</span></button>`).join('')}</div>`;
+  return itemHTML(it);
+}
+function plAnsText(it,v){if(v===-1)return 'не знаю';if(v==null||v==='')return '—';return itAnsText(it,v)}
+function plSave(P){store.set('place:run',P)}
+function playPlace(){
+  const saved=store.get('place:run',null), last=store.get('place:last',null);
+  let lis=store.get('place:lis',true), prior=store.get('place:prior',2.2);
+  const LV=[[1.2,'Совсем новичок','знаю пару слов или ничего'],[2.2,'Основы','примерно HSK 1–2'],[3.6,'Средний','примерно HSK 3–4'],[5.2,'Продвинутый','примерно HSK 5–6'],[2.6,'Не знаю','пусть тест решит']];
+  const intro=()=>{
+    app.innerHTML=topBar('Тест на уровень',1)+`<div class="prompt" style="text-align:left">
+      <div class="exsec">入学测试 · Тест на уровень · HSK 1–6</div>
+      <h2 style="margin:6px 0 10px">${PL_N} заданий · около часа</h2>
+      <p class="hint" style="text-align:left;line-height:1.55;max-width:62ch">Задания как на экзамене HSK: значение слов, грамматика, чтение${lis?', аудирование':''}. Тест <b>подстраивается под тебя</b>: отвечаешь верно — задания становятся сложнее, ошибаешься — проще. Так он находит твой уровень и в конце советует, с какого набора слов и какой темы грамматики начинать.</p>
+      <p class="hint" style="text-align:left;line-height:1.55;max-width:62ch">Правильные ответы — <b>только в конце</b>, списком по всем заданиям. Не знаешь — жми «Не знаю», а не угадывай: так результат будет точнее. Вернуться к прошлому заданию нельзя.</p>
+      <div class="exsec" style="margin:14px 0 8px">Как ты сам(а) оцениваешь свой китайский?</div>
+      <div class="tbtns" id="lvq">${LV.map(([v,t,d],i)=>`<button class="tbtn" data-v="${i}" aria-pressed="${Math.abs(prior-v)<0.01}"><b>${t}</b><br><small>${d}</small></button>`).join('')}</div>
+      <div style="margin:14px 0 4px"><button class="toggle" id="plis" aria-pressed="${lis}"><span class="sw"></span>Задания на аудирование (нужен звук или наушники)</button></div>
+      <div class="row-btns" style="justify-content:flex-start">${saved&&saved.items&&saved.items.length<PL_N&&!saved.done?`<button class="btn sage" id="cont">Продолжить начатый тест (${saved.ans.length} / ${PL_N})</button>`:''}<button class="btn red" id="go">${saved&&!saved.done&&saved.items.length?'Начать заново':'Начать тест'}</button></div>
+      ${last?`<p class="note" style="margin-top:12px">Прошлый результат (${esc(last.date)}): ${esc(last.txt)}</p>`:''}</div>`;
+    bindBack();
+    app.querySelectorAll('#lvq .tbtn').forEach(b=>b.onclick=()=>{prior=LV[+b.dataset.v][0];store.set('place:prior',prior);app.querySelectorAll('#lvq .tbtn').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+    $('#plis').onclick=()=>{lis=!lis;store.set('place:lis',lis);$('#plis').setAttribute('aria-pressed',lis)};
+    $('#go').onclick=()=>{const P={prior,lis,th:prior,items:[],ans:[],hist:[],t0:Date.now(),spent:0,done:false};run(P)};
+    if($('#cont'))$('#cont').onclick=()=>{saved.t0=Date.now()-saved.spent;run(saved)};
+  };
+  const run=P=>{
+    let confirmEnd=false;
+    every(()=>{const t=$('#tm');if(t)t.textContent='⏱ '+plFmt(Date.now()-P.t0)},1000);
+    const show=()=>{apStop();
+      const qi=P.ans.length;
+      if(qi>=PL_N)return end(P);
+      if(P.items.length<=qi){P.items.push(plNext(P));plSave({...P,spent:Date.now()-P.t0})}
+      const it=P.items[qi]; let val=null;
+      app.innerHTML=topBar('Тест на уровень',1)+`
+      <div class="hud"><span class="pill">Задание <b>${qi+1}</b> / ${PL_N}</span><span class="pill" id="tm">⏱ ${plFmt(Date.now()-P.t0)}</span></div>
+      <div class="bar"><i style="width:${Math.round(qi/PL_N*100)}%;transition:none"></i></div>
+      ${plItemHTML(it)}
+      <div class="row-btns mknav"><button class="btn ghost" id="idk">🤷 Не знаю</button><button class="btn red" id="ok" disabled>Ответить →</button></div>
+      <div class="row-btns" style="margin-top:6px"><button class="btn ghost" id="fin" style="font-size:13px;padding:8px 14px">${confirmEnd?'Точно завершить? Да':'Завершить досрочно'}</button>${confirmEnd?'<button class="btn ghost" id="no" style="font-size:13px;padding:8px 14px">Нет, продолжить</button>':''}</div>`;
+      bindBack(); if(isAud(it)){apPrefetch([it]);bindPlayer(it,true)}
+      bindItem(it,null,v=>{val=v;$('#ok').disabled=(v==null||v==='')},false);
+      const commit=v=>{const ok=v!==-1&&itCorrect(it,v);P.ans.push(v);P.hist.push({d:it._d,c:v===-1?0:plGuess(it),ok});
+        P.th=plEst(P.hist,P.prior).th;confirmEnd=false;plSave({...P,spent:Date.now()-P.t0});show()};
+      $('#ok').onclick=()=>{if(val!=null&&val!=='')commit(val)};
+      $('#idk').onclick=()=>commit(-1);
+      $('#fin').onclick=()=>{if(!confirmEnd){confirmEnd=true;show();return}if(P.ans.length<5){confirmEnd=false;show();return}end(P)};
+      if($('#no'))$('#no').onclick=()=>{confirmEnd=false;show()};
+      window.scrollTo(0,0);
+    };
+    show();
+  };
+  const end=P=>{
+    clearTimers();apStop();
+    const N=P.ans.length,items=P.items.slice(0,N),res=items.map((it,i)=>P.ans[i]!==-1&&itCorrect(it,P.ans[i]));
+    const E=plEst(P.hist,P.prior),R=plRec(E.th),spent=P.spent||Date.now()-P.t0;
+    P.done=true;plSave(P);
+    const setNo=R.set%100, tName=GRAM[R.topic]?GRAM[R.topic].topic:'';
+    const lvTxt=R.th<1.25?'Начальный — почти с нуля':R.lvl>=7?'Выше HSK 6':'HSK '+R.lvl+' · '+R.part;
+    const txt=lvTxt+' → начать с '+lvName(R.L)+', набор слов '+setNo+', тема «'+tName.split(':')[0]+'»';
+    store.set('place:last',{date:new Date().toLocaleDateString('ru-RU'),txt,L:R.L,set:R.set,topic:R.topic});
+    const byLv=[1,2,3,4,5,6].map(lv=>{const ix=items.map((it,i)=>[it,i]).filter(([it])=>it._lv===lv).map(([,i])=>i);return [lv,ix.filter(i=>res[i]).length,ix.length]});
+    const byK=Object.keys(PL_KIND).map(k=>{const ix=items.map((it,i)=>[it,i]).filter(([it])=>it._k===k).map(([,i])=>i);return [k,ix.filter(i=>res[i]).length,ix.length]});
+    const weak=[...new Set(items.filter((it,i)=>it._g&&!res[i]&&it._lv<=Math.max(R.L,1)).map(it=>it._g))].sort((a,b)=>a-b);
+    const pos=Math.max(0,Math.min(100,(E.th-1)/6*100));
+    let onlyBad=false;
+    const paint=()=>{
+      app.innerHTML=topBar('Тест на уровень · результат',1)+`<div class="result">
+      <div class="exsec">入学测试 · твой результат</div>
+      <div class="score" style="font-size:44px">${esc(R.th<1.25?'HSK 1':R.lvl>=7?'HSK 6+':'HSK '+R.lvl)}</div>
+      <h2>${esc(lvTxt)}</h2>
+      <div style="width:100%;max-width:520px"><div style="position:relative;height:14px;border-radius:99px;background:linear-gradient(90deg,var(--sage-soft),var(--red-soft));box-shadow:inset 0 0 0 1.5px var(--line)"><span style="position:absolute;top:-5px;left:calc(${pos}% - 12px);width:24px;height:24px;border-radius:50%;background:var(--red);border:3px solid var(--card)"></span></div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-top:6px;font-weight:800">${[1,2,3,4,5,6,'7–9'].map(x=>`<span>${x}</span>`).join('')}</div></div>
+      <div class="hint">Верно ${res.filter(Boolean).length} из ${N} · время ${plFmt(spent)}${E.sd>0.6?' · заданий было мало, результат примерный':''}</div>
+      <div class="card panel" style="width:100%;text-align:left;border-left:5px solid var(--red)">
+        <div class="exsec">С чего начать</div>
+        <div style="font-size:18px;line-height:1.55"><b>${esc(lvName(R.L))}</b><br>📚 Слова: с <b>набора ${setNo}</b> из ${R.nSets}${setNo>1?` <span class="note">(наборы 1–${setNo-1} ты, скорее всего, уже знаешь — их можно пробежать в «Карточках»)</span>`:''}<br>📐 Грамматика: с темы <b>«${esc(tName)}»</b></div>
+        ${weak.length?`<div style="margin-top:8px;line-height:1.5"><b>Стоит повторить:</b> ${weak.map(l=>esc(lvName(Math.floor(l/100))+' · '+GRAM[l].topic)).join('; ')}</div>`:''}
+        <div class="row-btns" style="justify-content:flex-start"><button class="btn red" id="apply">Отметить эти слова и тему → к играм</button></div></div>
+      <div class="secres">${byK.filter(r=>r[2]).map(([k,a,b])=>`<div><b>${PL_KIND[k]}</b><span>${a} / ${b}</span><i style="width:${Math.round(a/b*100)}%"></i></div>`).join('')}</div>
+      <div class="secres">${byLv.filter(r=>r[2]).map(([lv,a,b])=>`<div><b>Задания HSK ${lv}</b><span>${a} / ${b}</span><i style="width:${Math.round(a/b*100)}%"></i></div>`).join('')}</div>
+      <div class="row-btns"><button class="btn ghost" id="again">Пройти заново</button><button class="btn ghost" id="menu">На главную</button></div>
+      <h2 style="margin-top:10px">Ответы по всем заданиям</h2>
+      <div class="row-btns" style="justify-content:flex-start;width:100%;margin-top:0"><button class="tbtn" id="flt" aria-pressed="${onlyBad}">Показывать только ошибки</button></div>
+      <div class="rv">${items.map((it,i)=>(onlyBad&&res[i])?'':`<div class="rvi ${res[i]?'ok':'no'}"><div class="rvh"><b>№${i+1}</b> · HSK ${it._lv} · ${PL_KIND[it._k]}${it._g?' · '+esc(GRAM[it._g].topic.split(':')[0]):''} ${isAud(it)?`<button class="rvp" data-i="${i}" aria-label="Послушать">🔊</button>`:''}</div>
+        <div class="rvq">${it.t==='read'||it.t==='ctx'?`<span class="hz">${esc(it.text)}</span><br>`:''}${it.t==='abc'?it.lines.map((t,j)=>'<b>'+'ABC'[j]+'</b> <span class="hz">'+esc(t)+'</span>').join('<br>')+'<br>':''}${it.t==='mean'?'<span class="hz">'+esc(it.w)+'</span>':it.t==='rev'?esc(it.q):it.t==='order'?esc(it.q):`<span class="${['tf','dlg','cloze','read','zr'].includes(it.t)?'hz':''}">${esc(it.q||'')}</span>`}</div>
+        <div>Твой ответ: <b class="${['mean','ctx','tf','zr'].includes(it.t)?'':'hz'}">${esc(plAnsText(it,P.ans[i]))}</b></div>
+        <div class="explain ${res[i]?'ok':'no'}" style="margin-top:8px">${['zr','rev'].includes(it.t)?`<b>${res[i]?'Верно!':P.ans[i]===-1?'Нет ответа.':'Неверно.'}</b> ${res[i]?'':'Правильно: <span class="'+(it.t==='rev'?'hz':'')+'">'+esc(it.o[it.a])+'</span>'}${it.ex?`<div style="margin-top:6px" class="hz">${esc(it.ex)}</div>`:''}`:explainHTML(it,P.ans[i]===-1?null:P.ans[i])}</div></div>`).join('')||'<p class="hint">Ошибок нет — отлично!</p>'}</div></div>`;
+      bindBack();
+      app.querySelectorAll('.rvp').forEach(b=>b.onclick=()=>apPlay(items[+b.dataset.i]));
+      $('#flt').onclick=()=>{onlyBad=!onlyBad;paint()};
+      $('#again').onclick=()=>{store.set('place:run',null);playPlace()};
+      $('#menu').onclick=()=>{state.screen='home';render();window.scrollTo(0,0)};
+      $('#apply').onclick=()=>plApply(R.set,R.topic);
+    };
+    paint();window.scrollTo(0,0);
+  };
+  intro();
+}
+function plApply(set,topic){state.lessons=[set];state.gl=GRAM[topic]?[topic]:state.gl;state.hard=false;state.open=state.open||{};const lv=Math.floor(set/100);state.open['v'+lv]=true;state.open['g'+lv]=true;store.set('open',state.open);save();state.screen='home';render();later(()=>{const e=document.getElementById('blk1');if(e)e.scrollIntoView({behavior:'smooth'})},60)}
+
 /* ---------- word lists: browse sets, hide/show, listen, PDF ---------- */
 const PDFN=lv=>'pdf/HSK'+(lv===7?'7-9':lv)+'_slova.pdf';
 const clr=r=>{r=String(r).trim();const o=(r.match(/\(/g)||[]).length,c=(r.match(/\)/g)||[]).length;if(o>c)r=r.startsWith('(')?r.slice(1):r+')';return r};
@@ -12864,10 +13075,11 @@ function finish({score,title,sub,best,lower,fmt,review}){
     ${review.length&&review[0].a!==undefined?`<div class="sec-label" style="justify-self:start">Повтори эти предложения</div>
     <div class="review g">${review.map(r=>`<div><span class="hz">${esc(r.a)}</span><span class="r">${esc(r.b)}</span></div>`).join('')}</div>`:
     review.length?`<div class="sec-label" style="justify-self:start">${state.game==='memory'?'Слова из этой игры':'Слова на повторение'}</div>
-    <div class="review">${review.map((w,i)=>`<div><span class="hz">${esc(w.h)}</span><span class="p">${esc(w.p)}</span><span class="r">${esc(w.r)}</span>${hasVoice(w)?`<button data-i="${i}" aria-label="Послушать">🔊</button>`:'<span></span>'}</div>`).join('')}</div>`:''}
+    <div class="review">${review.map((w,i)=>`<div><span class="hz">${esc(w.h)}</span><span class="p">${esc(w.p)}</span><span class="r">${esc(w.r)}</span>${hasVoice(w)?`<button data-i="${i}" aria-label="Послушать">🔊</button>`:'<span></span>'}<button class="st" data-st="${i}" aria-label="В сложные слова" title="В сложные слова">${isHard(w)?'★':'☆'}</button></div>`).join('')}</div><p class="hint" style="justify-self:start;margin:0">☆ — добавить слово в «Мои сложные слова»</p>`:''}
   </div>`;
   bindBack();
-  app.querySelectorAll('.review button').forEach(b=>b.onclick=()=>say(review[+b.dataset.i]));
+  app.querySelectorAll('.review button[data-i]').forEach(b=>b.onclick=()=>say(review[+b.dataset.i]));
+  app.querySelectorAll('.review button[data-st]').forEach(b=>b.onclick=()=>{b.textContent=toggleHard(review[+b.dataset.st])?'★':'☆'});
   $('#again').onclick=()=>render();
   $('#menu').onclick=()=>{state.screen='home';render();window.scrollTo(0,0)};
 }
